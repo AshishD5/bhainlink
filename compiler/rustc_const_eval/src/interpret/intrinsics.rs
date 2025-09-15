@@ -485,6 +485,39 @@ impl<'tcx, M: Machine<'tcx>> InterpCx<'tcx, M> {
                 }
                 self.copy_op(&self.project_index(&input, index)?, dest)?;
             }
+            sym::simd_shuffle => {
+                let (x, input_len) = self.project_to_simd(&args[0])?;
+                let (y, _) = self.project_to_simd(&args[1])?;
+                let (shuffle, shuffle_len) = self.project_to_simd(&args[2])?;
+                let (dest, dest_len) = self.project_to_simd(dest)?;
+                assert_eq!(
+                    shuffle_len, dest_len,
+                    "Return vector length must match shuffle vector length"
+                );
+                assert_eq!(
+                    shuffle.layout.ty.sequence_element_type(*self.tcx).kind(),
+                    &ty::Uint(ty::UintTy::U32),
+                    "Shuffle vector must be a vector of `u32`s"
+                );
+
+                for i in 0..dest_len {
+                    let idx = self.project_index(&shuffle, i)?;
+                    let idx = u64::from(self.read_scalar(&idx)?.to_u32()?);
+                    if idx >= 2 * input_len {
+                        throw_ub_format!(
+                            "`simd_shuffle` index {idx} is out-of-bounds of vector with length {input_len}"
+                        );
+                    }
+
+                    let value = if idx < input_len {
+                        self.project_index(&x, idx)?
+                    } else {
+                        self.project_index(&y, idx - input_len)?
+                    };
+                    let place = self.project_index(&dest, i)?;
+                    self.copy_op(&value, &place)?;
+                }
+            }
             sym::black_box => {
                 // These just return their argument
                 self.copy_op(&args[0], dest)?;
