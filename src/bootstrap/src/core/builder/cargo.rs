@@ -682,7 +682,7 @@ impl Builder<'_> {
 
         // Add parallel frontend threads configuration
         if let Some(threads) = self.config.rust_parallel_frontend_threads {
-            rustflags.arg(&format!("-Zthreads={}", threads));
+            rustflags.arg(&format!("-Zthreads={threads}"));
         }
 
         for (restricted_mode, name, values) in EXTRA_CHECK_CFGS {
