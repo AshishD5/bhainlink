@@ -861,6 +861,7 @@
 
 # Set the number of threads for the compiler frontend used during rustc compilation (passed to `-Zthreads`).
 # The valid options are:
+# 0 - Set the number of threads according to the detected number of threads of the host system
 # 1 - Use non-parallel compilation
 # N - Number of threads used for rustc compilation
 #
